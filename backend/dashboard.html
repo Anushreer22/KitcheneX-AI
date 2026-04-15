@@ -1,0 +1,257 @@
+<!DOCTYPE html>
+<html>
+<head>
+    <title>KitcheneX AI</title>
+    <style>
+        body {
+            font-family: Arial, sans-serif;
+            background: linear-gradient(135deg, #667eea 0%, #764ba2 100%);
+            min-height: 100vh;
+            padding: 20px;
+            margin: 0;
+        }
+        .container {
+            max-width: 1200px;
+            margin: 0 auto;
+            background: white;
+            border-radius: 20px;
+            padding: 30px;
+            box-shadow: 0 20px 60px rgba(0,0,0,0.3);
+        }
+        h1 { text-align: center; font-size: 48px; margin: 0 0 10px 0; }
+        .subtitle { text-align: center; color: #666; margin-bottom: 30px; }
+        button {
+            padding: 12px 24px;
+            margin: 5px;
+            font-size: 16px;
+            font-weight: bold;
+            border: none;
+            border-radius: 8px;
+            cursor: pointer;
+            transition: transform 0.2s;
+        }
+        button:hover { transform: scale(1.05); }
+        .btn-run { background: #4CAF50; color: white; }
+        .btn-emergency { background: #ff4444; color: white; }
+        .btn-inventory { background: #2196F3; color: white; }
+        .btn-reset { background: #ff9800; color: white; }
+        .decision-box {
+            background: #f5f5f5;
+            padding: 20px;
+            border-radius: 10px;
+            margin: 20px 0;
+            border-left: 5px solid #4CAF50;
+        }
+        pre {
+            white-space: pre-wrap;
+            font-family: monospace;
+            background: white;
+            padding: 15px;
+            border-radius: 8px;
+            overflow-x: auto;
+        }
+        .inventory-box {
+            background: #e3f2fd;
+            padding: 20px;
+            border-radius: 10px;
+            margin-top: 20px;
+        }
+        table { width: 100%; border-collapse: collapse; }
+        th, td { padding: 10px; text-align: left; border-bottom: 1px solid #ddd; }
+        th { background: #2196F3; color: white; }
+        .critical { color: red; font-weight: bold; }
+        .stats {
+            display: flex;
+            gap: 15px;
+            margin-bottom: 20px;
+            flex-wrap: wrap;
+        }
+        .stat {
+            background: linear-gradient(135deg, #667eea 0%, #764ba2 100%);
+            color: white;
+            padding: 15px;
+            border-radius: 10px;
+            flex: 1;
+            text-align: center;
+            min-width: 120px;
+        }
+        .stat-number { font-size: 28px; font-weight: bold; }
+        .loading {
+            text-align: center;
+            padding: 20px;
+            font-size: 18px;
+            color: #666;
+        }
+        .error {
+            background: #ffebee;
+            color: #c62828;
+            padding: 10px;
+            border-radius: 8px;
+            margin: 10px 0;
+        }
+    </style>
+</head>
+<body>
+    <div class="container">
+        <h1>🍳 KitcheneX AI</h1>
+        <div class="subtitle">Autonomous Kitchen Operations Agent</div>
+        
+        <div class="stats">
+            <div class="stat"><div class="stat-number" id="lowStock">-</div><div>Low Stock Items</div></div>
+            <div class="stat"><div class="stat-number" id="covers">-</div><div>Today's Covers</div></div>
+            <div class="stat"><div class="stat-number" id="staffPresent">-</div><div>Staff Present</div></div>
+        </div>
+        
+        <div style="text-align: center; margin: 20px 0;">
+            <button class="btn-run" onclick="runAgent()">🧠 Run AI Agent</button>
+            <button class="btn-emergency" onclick="createEmergency()">🔥 Create Emergency</button>
+            <button class="btn-inventory" onclick="loadInventory()">📦 Check Inventory</button>
+            <button class="btn-reset" onclick="resetInventory()">🔄 Reset</button>
+        </div>
+        
+        <div id="decision" style="display:none;" class="decision-box">
+            <h3>🤖 AI Decision:</h3>
+            <pre id="decision-text"></pre>
+        </div>
+        
+        <div id="inventory" style="display:none;" class="inventory-box">
+            <h3>📦 Current Inventory</h3>
+            <div id="inventory-table"></div>
+        </div>
+        
+        <div id="loading" style="display:none;" class="loading">⏳ AI is thinking and analyzing your kitchen data...</div>
+        <div id="errorMsg" style="display:none;" class="error"></div>
+    </div>
+
+    <script>
+        const API_URL = 'http://localhost:8000';
+        
+        async function runAgent() {
+            showLoading();
+            hideDecision();
+            hideError();
+            
+            try {
+                console.log("Calling API:", `${API_URL}/api/run-agent`);
+                const res = await fetch(`${API_URL}/api/run-agent`);
+                console.log("Response status:", res.status);
+                
+                if (!res.ok) {
+                    throw new Error(`HTTP ${res.status}: ${res.statusText}`);
+                }
+                
+                const data = await res.json();
+                console.log("Response data:", data);
+                
+                if (data.success) {
+                    document.getElementById('decision-text').textContent = data.decision;
+                    showDecision();
+                } else if (data.decision) {
+                    document.getElementById('decision-text').textContent = data.decision;
+                    showDecision();
+                } else {
+                    showError(data.error || "No response from AI");
+                }
+            } catch(e) {
+                console.error("Error:", e);
+                showError("Connection error: " + e.message + ". Make sure backend is running on port 8000");
+            }
+            hideLoading();
+        }
+        
+        async function createEmergency() {
+            try {
+                const res = await fetch(`${API_URL}/api/emergency`, {method: 'POST'});
+                const data = await res.json();
+                alert('🔥 ' + (data.message || 'Emergency created! Run the AI agent to see response'));
+                loadInventory();
+            } catch(e) { 
+                alert('Error: ' + e.message + '. Make sure backend is running.'); 
+            }
+        }
+        
+        async function resetInventory() {
+            try {
+                const res = await fetch(`${API_URL}/api/reset`, {method: 'POST'});
+                const data = await res.json();
+                alert('✅ ' + (data.message || 'Inventory reset'));
+                loadInventory();
+            } catch(e) { 
+                alert('Error: ' + e.message); 
+            }
+        }
+        
+        async function loadInventory() {
+            try {
+                const res = await fetch(`${API_URL}/api/inventory`);
+                if (!res.ok) throw new Error(`HTTP ${res.status}`);
+                const data = await res.json();
+                
+                if (data.items && data.items.length > 0) {
+                    let low = 0;
+                    let html = '<thead><tr><th>Item</th><th>Quantity</th><th>Threshold</th><th>Status</th><th>Expiry</th></tr></thead><tbody>';
+                    
+                    data.items.forEach(item => {
+                        const isLow = item.quantity < item.threshold;
+                        if (isLow) low++;
+                        html += `<tr>
+                            <td>${item.name}</td>
+                            <td>${item.quantity}kg</td>
+                            <td>${item.threshold}kg</td>
+                            <td class="${isLow ? 'critical' : ''}">${isLow ? '⚠️ LOW' : '✅ OK'}</td>
+                            <td>${item.expiry_hours || 168}h</td>
+                        </tr>`;
+                    });
+                    html += '</tbody>';
+                    document.getElementById('inventory-table').innerHTML = html;
+                    document.getElementById('lowStock').innerText = low;
+                    showInventory();
+                } else {
+                    console.log("No inventory data");
+                }
+                
+                // Load bookings
+                const bookingsRes = await fetch(`${API_URL}/api/bookings`);
+                if (bookingsRes.ok) {
+                    const bookings = await bookingsRes.json();
+                    document.getElementById('covers').innerText = bookings.total_covers || bookings.length || 0;
+                }
+                
+                // Load staff
+                const staffRes = await fetch(`${API_URL}/api/staff`);
+                if (staffRes.ok) {
+                    const staff = await staffRes.json();
+                    const present = (staff.staff || []).filter(s => s.present).length;
+                    document.getElementById('staffPresent').innerText = present;
+                }
+                
+            } catch(e) { 
+                console.error("Load error:", e);
+                showError("Failed to load inventory: " + e.message);
+            }
+        }
+        
+        function showLoading() { document.getElementById('loading').style.display = 'block'; }
+        function hideLoading() { document.getElementById('loading').style.display = 'none'; }
+        function showDecision() { document.getElementById('decision').style.display = 'block'; }
+        function hideDecision() { document.getElementById('decision').style.display = 'none'; }
+        function showInventory() { document.getElementById('inventory').style.display = 'block'; }
+        function showError(msg) { 
+            const errDiv = document.getElementById('errorMsg');
+            errDiv.textContent = msg;
+            errDiv.style.display = 'block';
+            setTimeout(() => { errDiv.style.display = 'none'; }, 5000);
+        }
+        function hideError() { document.getElementById('errorMsg').style.display = 'none'; }
+        
+        // Load inventory when page loads
+        loadInventory();
+        
+        // Test connection on load
+        fetch(`${API_URL}/`)
+            .then(res => res.json())
+            .then(data => console.log("Backend connected:", data))
+            .catch(err => console.error("Backend not reachable:", err));
+    </script>
+</body>
+</html>

@@ -1,0 +1,34 @@
+{
+  "items": [
+    {
+      "name": "Tomatoes",
+      "quantity": 0,
+      "threshold": 5,
+      "expiry_hours": 20
+    },
+    {
+      "name": "Chicken",
+      "quantity": 10,
+      "threshold": 8,
+      "expiry_hours": 48
+    },
+    {
+      "name": "Mushrooms",
+      "quantity": 5,
+      "threshold": 2,
+      "expiry_hours": 1
+    },
+    {
+      "name": "Onions",
+      "quantity": 1,
+      "threshold": 3,
+      "expiry_hours": 72
+    },
+    {
+      "name": "Butter",
+      "quantity": 0,
+      "threshold": 2,
+      "expiry_hours": 120
+    }
+  ]
+}

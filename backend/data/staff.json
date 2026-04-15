@@ -1,0 +1,8 @@
+{
+  "staff": [
+    {"name": "Ravi", "role": "grill", "present": true},
+    {"name": "Meena", "role": "salad", "present": true},
+    {"name": "Kumar", "role": "grill", "present": true},
+    {"name": "Priya", "role": "sauce", "present": false}
+  ]
+}
